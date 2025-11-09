@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>System Status - Bird Migration Analysis</title>
+    <style>
+        body { 
+            font-family: Arial, sans-serif; 
+            margin: 0; 
+            padding: 20px; 
+            background: #0b1220; 
+            color: #e5e7eb; 
+        }
+        .container { max-width: 800px; margin: 0 auto; }
+        .status-card { 
+            background: #111827; 
+            border: 1px solid #1f2937; 
+            border-radius: 8px; 
+            padding: 20px; 
+            margin: 10px 0; 
+        }
+        .status-ok { border-left: 4px solid #16a34a; }
+        .status-error { border-left: 4px solid #ef4444; }
+        .status-warning { border-left: 4px solid #f59e0b; }
+        h1 { color: #2563eb; }
+        h2 { color: #16a34a; }
+        .btn { 
+            display: inline-block; 
+            padding: 10px 20px; 
+            background: #2563eb; 
+            color: white; 
+            text-decoration: none; 
+            border-radius: 6px; 
+            margin: 5px; 
+        }
+        .btn:hover { background: #1d4ed8; }
+        .api-test { 
+            background: #1f2937; 
+            padding: 10px; 
+            border-radius: 4px; 
+            margin: 10px 0; 
+            font-family: monospace; 
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🦅 Bird Migration Analysis - System Status</h1>
+        
+        <div class="status-card status-ok">
+            <h2>✅ Flask Application</h2>
+            <p>Flask app is running successfully on port 8000</p>
+            <p><strong>Status:</strong> Online</p>
+        </div>
+
+        <div class="status-card status-ok">
+            <h2>📊 Dataset Status</h2>
+            <p><strong>Cleaned Bird Migration Dataset:</strong> 57,959 records (2012-2024)</p>
+            <p><strong>Carbon Emissions Dataset:</strong> 3,120 records across 20 countries</p>
+            <p><strong>Remaining Birds:</strong> 29 unique species</p>
+        </div>
+
+        <div class="status-card status-ok">
+            <h2>🌐 API Endpoints</h2>
+            <p><strong>Bird Migration API:</strong> <code>/api/bird-data/&lt;year&gt;</code></p>
+            <p><strong>Carbon Emissions API:</strong> <code>/api/carbon-data/&lt;year&gt;</code></p>
+            <p><strong>Bird Migration Points:</strong> <code>/api/bird-migration-points/&lt;year&gt;</code></p>
+            <p><strong>Carbon Emissions Points:</strong> <code>/api/carbon-emissions-points/&lt;year&gt;</code></p>
+        </div>
+
+        <div class="status-card status-ok">
+            <h2>🎛️ Interactive Features</h2>
+            <p><strong>Year Slider:</strong> 2012-2024 with real-time updates</p>
+            <p><strong>Dynamic Maps:</strong> Bird migration + Carbon emissions</p>
+            <p><strong>Interactive Charts:</strong> Trends and sector breakdowns</p>
+            <p><strong>Live Statistics:</strong> Updates with year selection</p>
+        </div>
+
+        <div class="status-card">
+            <h2>🔗 Quick Links</h2>
+            <a href="/" class="btn">Main Page</a>
+            <a href="/interactive" class="btn">Interactive View</a>
+            <a href="/api/bird-data/2024" class="btn">Bird Data API</a>
+            <a href="/api/carbon-data/2024" class="btn">Carbon Data API</a>
+        </div>
+
+        <div class="status-card">
+            <h2>🧪 API Test Results</h2>
+            <div class="api-test" id="apiTestResults">
+                Testing APIs...
+            </div>
+        </div>
+
+        <div class="status-card">
+            <h2>📈 System Information</h2>
+            <p><strong>Python Version:</strong> 3.12.5</p>
+            <p><strong>Flask Version:</strong> 3.0.3</p>
+            <p><strong>Dependencies:</strong> pandas, numpy, matplotlib, seaborn, cartopy, scipy</p>
+            <p><strong>Frontend:</strong> HTML5, CSS3, JavaScript, Leaflet, Chart.js</p>
+        </div>
+    </div>
+
+    <script>
+        // Test API endpoints
+        async function testAPIs() {
+            const results = document.getElementById('apiTestResults');
+            results.innerHTML = 'Testing APIs...';
+            
+            try {
+                // Test bird data API
+                const birdResponse = await fetch('/api/bird-data/2024');
+                const birdData = await birdResponse.json();
+                
+                // Test carbon data API
+                const carbonResponse = await fetch('/api/carbon-data/2024');
+                const carbonData = await carbonResponse.json();
+                
+                results.innerHTML = `
+                    <div style="color: #16a34a;">✅ Bird Migration API: Working</div>
+                    <div style="color: #16a34a;">✅ Carbon Emissions API: Working</div>
+                    <div style="margin-top: 10px;">
+                        <strong>Bird Data:</strong> ${birdData.total_observations} observations, ${birdData.unique_birds} unique birds<br>
+                        <strong>Carbon Data:</strong> ${carbonData.total_emissions.toLocaleString()} MT CO₂, ${carbonData.countries} countries
+                    </div>
+                `;
+            } catch (error) {
+                results.innerHTML = `
+                    <div style="color: #ef4444;">❌ API Test Failed: ${error.message}</div>
+                `;
+            }
+        }
+        
+        // Run API tests when page loads
+        document.addEventListener('DOMContentLoaded', testAPIs);
+    </script>
+</body>
+</html>

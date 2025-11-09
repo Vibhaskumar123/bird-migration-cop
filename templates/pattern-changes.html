@@ -1,0 +1,1302 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Bird Migration - Pattern Changes</title>
+    <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+    <style>
+        /* Add icon font */
+        @import url('https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css');
+        
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            .stats-grid {
+                grid-template-columns: 1fr 1fr;
+                gap: 12px;
+            }
+            
+            .chart-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .chart-actions {
+                margin-top: 10px;
+                width: 100%;
+                justify-content: flex-end;
+            }
+            
+            .btn-export {
+                padding: 4px 8px;
+                font-size: 0.8em;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .btn-export {
+                flex: 1;
+                justify-content: center;
+            }
+        }
+        
+        /* Chart header styles */
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            gap: 10px;
+            width: 100%;
+        }
+        
+        .chart-header h3 {
+            margin: 0;
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        .chart-actions {
+            display: flex;
+            gap: 8px;
+        }
+        
+        /* Export button styles */
+        .btn-export {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.875rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+            text-decoration: none;
+        }
+        
+        .btn-export:hover {
+            background-color: #2980b9;
+            transform: translateY(-1px);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            color: white;
+            text-decoration: none;
+        }
+        
+        .btn-export i {
+            font-size: 0.9em;
+        }
+        
+        /* Dropdown menu styles */
+        .dropdown {
+            position: relative;
+            display: inline-block;
+        }
+        
+        .dropdown-menu {
+            display: none;
+            position: absolute;
+            right: 0;
+            background-color: white;
+            min-width: 200px;
+            border: 1px solid rgba(0,0,0,0.1);
+            border-radius: 6px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            padding: 8px 0;
+            z-index: 1000;
+            margin-top: 5px;
+        }
+        
+        .dropdown.show .dropdown-menu {
+            display: block;
+        }
+        
+        .dropdown-item {
+            display: flex;
+            align-items: center;
+            padding: 8px 16px;
+            color: #2c3e50;
+            text-decoration: none;
+            transition: all 0.2s;
+            font-size: 0.9rem;
+            white-space: nowrap;
+        }
+        
+        .dropdown-item i {
+            width: 20px;
+            margin-right: 8px;
+            text-align: center;
+            color: #7f8c8d;
+        }
+        
+        .dropdown-item:hover {
+            background-color: #f8f9fa;
+            color: #3498db;
+        }
+        
+        .dropdown-item:hover i {
+            color: #3498db;
+        }
+        
+        .dropdown-divider {
+            margin: 4px 0;
+            border-top: 1px solid #eee;
+        }
+        
+        /* Error message styling */
+        .error-message {
+            text-align: center;
+            padding: 20px;
+            color: #ef4444;
+        }
+        
+        .btn-retry {
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            padding: 8px 16px;
+            margin-top: 10px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+        }
+        
+        .btn-retry:hover {
+            background: var(--accent-2);
+        }
+        
+        .btn-retry i {
+            margin-right: 4px;
+        }
+      :root { 
+        --bg: #0b1220; 
+        --fg: #e5e7eb; 
+        --muted: #9ca3af; 
+        --accent: #2563eb; 
+        --accent-2: #16a34a; 
+        --card: #111827; 
+        --border: #1f2937; 
+        --success: #10b981;
+        --warning: #f59e0b;
+        --danger: #ef4444;
+      }
+      
+      * { box-sizing: border-box; }
+      
+      body {
+        font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, 'Helvetica Neue', Arial, 'Noto Sans', 'Apple Color Emoji', 'Segoe UI Emoji', sans-serif;
+        margin: 0; 
+        color: var(--fg); 
+        background: var(--bg);
+        min-height: 100vh;
+      }
+      
+      .container {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 32px 20px 48px;
+      }
+      
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 20px;
+        background: linear-gradient(180deg, rgba(37,99,235,.25), rgba(255,255,255,0));
+        position: sticky;
+        top: 0;
+        backdrop-filter: blur(8px);
+        border-bottom: 1px solid var(--border);
+      }
+      
+      h1, h2, h3, h4 {
+        color: var(--fg);
+      }
+      
+      .header {
+        text-align: center;
+        margin-bottom: 30px;
+      }
+      
+      .header h1 {
+        font-size: 2.5em;
+        margin-bottom: 10px;
+        letter-spacing: .2px;
+      }
+      
+      .header p {
+        font-size: 1.1em;
+        color: var(--muted);
+        margin-top: 0.5em;
+      }
+      
+      .analysis-section {
+        background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 30px;
+        margin-bottom: 30px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+      }
+      
+      .chart-container {
+        background: var(--card);
+        border-radius: 12px;
+        padding: 20px;
+        margin-bottom: 30px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    }
+    
+    .chart-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+        gap: 10px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid var(--border);
+    }
+    
+    .chart-actions {
+        display: flex;
+        gap: 8px;
+    }
+    
+    .btn-export {
+        background: var(--accent);
+        color: white;
+        border: none;
+        border-radius: 4px;
+        padding: 6px 12px;
+        font-size: 0.85em;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        transition: all 0.2s ease;
+    }
+    
+    .btn-export:hover {
+        background: var(--accent-2);
+        transform: translateY(-1px);
+    }
+    
+    .btn-export i {
+        font-size: 0.9em;
+    }
+    
+    .chart-container h3 {
+        color: var(--fg);
+        margin: 0;
+        font-size: 1.3em;
+    }
+    
+    .chart-container .apexcharts-canvas {
+        margin: 0 auto;
+    }
+    
+    .chart-container .apexcharts-tooltip {
+        background: var(--bg) !important;
+        border: 1px solid var(--border) !important;
+        color: var(--fg) !important;
+    }
+    
+    .chart-container .apexcharts-tooltip-title {
+        background: var(--card) !important;
+        border-bottom: 1px solid var(--border) !important;
+        color: var(--fg) !important;
+    }
+    
+    .chart-container .apexcharts-xaxistooltip {
+        background: var(--bg) !important;
+        border: 1px solid var(--border) !important;
+        color: var(--fg) !important;
+    }
+    
+    .chart-container .apexcharts-yaxis-label tspan, 
+    .chart-container .apexcharts-xaxis-label tspan {
+        fill: var(--muted) !important;
+    }
+      
+      .section-title {
+        color: var(--fg);
+        font-size: 1.8em;
+        margin-bottom: 20px;
+        border-bottom: 2px solid var(--accent);
+        padding-bottom: 10px;
+      }
+      
+      .year-selector {
+        text-align: center;
+        margin-bottom: 30px;
+      }
+      
+      .year-selector label {
+        font-size: 1.1em;
+        font-weight: 500;
+        color: var(--fg);
+        margin-right: 15px;
+      }
+      
+      .year-selector select {
+        padding: 10px 20px;
+        font-size: 1em;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: var(--card);
+        color: var(--fg);
+        cursor: pointer;
+      }
+      
+      .year-selector select:focus {
+        outline: none;
+        border-color: var(--accent);
+        box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.3);
+      }
+      
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 20px;
+        margin-bottom: 30px;
+      }
+      
+      .stat-card {
+        background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));
+        padding: 20px;
+        border-radius: 12px;
+        border-left: 4px solid var(--accent);
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        transition: all 0.3s ease;
+      }
+      
+      .stat-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+      }
+      
+      .stat-title {
+        font-size: 1em;
+        font-weight: 500;
+        color: var(--muted);
+        margin-bottom: 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+        
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #3498db;
+            margin-bottom: 5px;
+        }
+        
+        .stat-change {
+            font-size: 0.9em;
+            color: #27ae60;
+        }
+        
+        .stat-change.negative {
+            color: #e74c3c;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 400px;
+            margin-bottom: 30px;
+        }
+        
+        .correlation-section {
+            background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 30px;
+        }
+        
+        .correlation-section h3 {
+            color: var(--fg);
+            margin-top: 0;
+            margin-bottom: 20px;
+        }
+        
+        .correlation-analysis {
+            background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%);
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .correlation-title {
+            color: #2c3e50;
+            font-size: 1.5em;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+        
+        .correlation-text {
+            color: #34495e;
+            line-height: 1.6;
+            font-size: 1.1em;
+        }
+        
+        .impact-indicators {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 30px;
+        }
+        
+        .impact-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            border-top: 4px solid #e74c3c;
+        }
+        
+        .impact-title {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+        
+        .impact-description {
+            color: #7f8c8d;
+            line-height: 1.5;
+        }
+        
+        .navigation {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 40px;
+            flex-wrap: wrap;
+        }
+        
+        .nav-button {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 24px;
+            background: var(--accent);
+            color: white;
+            text-decoration: none;
+            border-radius: 10px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(255,255,255,.1);
+            box-shadow: 0 4px 16px rgba(37, 99, 235, 0.25);
+        }
+        
+        .nav-button:hover {
+            background: #1d4ed8;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(37, 99, 235, 0.35);
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 30px;
+            color: var(--muted);
+            font-style: italic;
+        }
+        
+        .error {
+            color: var(--danger);
+            background: rgba(239, 68, 68, 0.12);
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid rgba(239, 68, 68, 0.2);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div>
+                <h1>Bird Migration Pattern Analysis</h1>
+                <p class="sub">Analysis of how carbon emissions have affected bird migration patterns (2012-2024)</p>
+            </div>
+            <div class="actions">
+                <a href="/" class="btn secondary">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                        <polyline points="9 22 9 12 15 12 15 22"></polyline>
+                    </svg>
+                    Home
+                </a>
+                <a href="/interactive" class="btn secondary">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                    </svg>
+                    Interactive
+                </a>
+            </div>
+        </header>
+        
+        <div class="analysis-section">
+        <h2 class="section-title">📊 Migration Pattern Analysis</h2>
+        
+        <div class="year-selector">
+            <label for="yearSelect">Select Year:</label>
+            <select id="yearSelect" class="year-dropdown">
+                <option value="2012">2012</option>
+                <option value="2013">2013</option>
+                <option value="2014">2014</option>
+                <option value="2015">2015</option>
+                <option value="2016">2016</option>
+                <option value="2017">2017</option>
+                <option value="2018">2018</option>
+                <option value="2019">2019</option>
+                <option value="2020">2020</option>
+                <option value="2021">2021</option>
+                <option value="2022">2022</option>
+                <option value="2023">2023</option>
+                <option value="2024" selected>2024</option>
+            </select>
+        </div>
+        
+        <div id="loading">Loading data...</div>
+        
+        <div id="analysisContent" style="display: none;">
+            <!-- Key Metrics -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-title">Migration Activity</div>
+                    <div class="stat-value" id="migrationActivity">--</div>
+                    <div class="stat-desc" id="migrationTrend">vs. 2012 baseline</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-title">Average Speed</div>
+                    <div class="stat-value" id="avgSpeed">-- <span class="stat-unit">km/h</span></div>
+                    <div class="stat-desc" id="speedTrend">--</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-title">Average Altitude</div>
+                    <div class="stat-value" id="avgAltitude">-- <span class="stat-unit">m</span></div>
+                    <div class="stat-desc" id="altitudeTrend">--</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-title">Carbon Emissions</div>
+                    <div class="stat-value" id="carbonEmissions">-- <span class="stat-unit">Mt</span></div>
+                    <div class="stat-desc" id="carbonTrend">--</div>
+                </div>
+            </div>
+            
+            <!-- Monthly Activity Chart -->
+            <div class="chart-container">
+                <div class="chart-header">
+                    <h3>Monthly Migration Activity & Carbon Emissions</h3>
+                    <div class="chart-actions">
+                    <div class="dropdown">
+                        <button class="btn-export dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-download"></i> Export
+                        </button>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="#" data-action="export-png" data-chart="patternChart">
+                                <i class="fas fa-image"></i> PNG Image
+                            </a></li>
+                            <li><a class="dropdown-item" href="#" data-action="export-pdf" data-chart="patternChart">
+                                <i class="fas fa-file-pdf"></i> PDF Document
+                            </a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="#" data-action="export-csv" data-chart="monthlyData">
+                                <i class="fas fa-file-csv"></i> CSV Data
+                            </a></li>
+                            <li><a class="dropdown-item" href="#" data-action="export-excel" data-chart="monthlyData">
+                                <i class="fas fa-file-excel"></i> Excel Spreadsheet
+                            </a></li>
+                        </ul>
+                    </div>
+                </div>
+                </div>
+                <div id="patternChart"></div>
+            </div>
+            
+            <!-- Speed vs Altitude Chart -->
+            <div class="chart-container">
+                <div class="chart-header">
+                    <h3>Flight Speed vs Altitude</h3>
+                    <div class="chart-actions">
+                        <div class="dropdown">
+                            <button class="btn-export dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="fas fa-download"></i> Export
+                            </button>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" href="#" data-action="export-png" data-chart="speedChart">
+                                    <i class="fas fa-image"></i> PNG Image
+                                </a></li>
+                                <li><a class="dropdown-item" href="#" data-action="export-pdf" data-chart="speedChart">
+                                    <i class="fas fa-file-pdf"></i> PDF Document
+                                </a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="#" data-action="export-csv" data-chart="speedData">
+                                    <i class="fas fa-file-csv"></i> CSV Data
+                                </a></li>
+                                <li><a class="dropdown-item" href="#" data-action="export-excel" data-chart="speedData">
+                                    <i class="fas fa-file-excel"></i> Excel Spreadsheet
+                                </a></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                <div id="speedChart"></div>
+            </div>
+            
+            <!-- Heatmap Chart -->
+            <div class="chart-container">
+                <div class="chart-header">
+                    <h3>Migration Heatmap</h3>
+                    <div class="chart-actions">
+                        <div class="dropdown">
+                            <button class="btn-export dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="fas fa-download"></i> Export
+                            </button>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" href="#" data-action="export-png" data-chart="heatmapChart">
+                                    <i class="fas fa-image"></i> PNG Image
+                                </a></li>
+                                <li><a class="dropdown-item" href="#" data-action="export-pdf" data-chart="heatmapChart">
+                                    <i class="fas fa-file-pdf"></i> PDF Document
+                                </a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="#" data-action="export-csv" data-chart="heatmapData">
+                                    <i class="fas fa-file-csv"></i> CSV Data
+                                </a></li>
+                                <li><a class="dropdown-item" href="#" data-action="export-excel" data-chart="heatmapData">
+                                    <i class="fas fa-file-excel"></i> Excel Spreadsheet
+                                </a></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                <div id="heatmapChart"></div>
+            </div>
+            
+            <!-- Correlation Insights -->
+            <div class="correlation-section">
+                <h3>Correlation Analysis</h3>
+                <div id="correlationInsights">
+                    <p>Loading correlation analysis...</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="navigation">
+            <a href="/" class="nav-button">🏠 Home</a>
+            <a href="/interactive" class="nav-button">📊 Interactive Analysis</a>
+            <a href="/status" class="nav-button">⚙️ System Status</a>
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+    <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script type="module" src="{{ url_for('static', filename='js/migration-utils.js') }}"></script>
+    <script>
+        // Global variables
+        let patternChart, speedChart, heatmapChart;
+        const dataCache = new Map();
+        const CACHE_TTL = 5 * 60 * 1000; // 5 minutes cache TTL
+        let currentYear = null;
+        let chartDataCache = null;
+        
+        // Notification function
+        function showNotification(message, type = 'info') {
+            console.log(`[${type.toUpperCase()}] ${message}`);
+            // You can enhance this with a toast notification library if needed
+        }
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeAnalysis();
+            
+            // Close dropdowns when clicking outside
+            document.addEventListener('click', function(event) {
+                if (!event.target.matches('.dropdown-toggle')) {
+                    const dropdowns = document.querySelectorAll('.dropdown');
+                    dropdowns.forEach(function(dropdown) {
+                        if (dropdown.classList.contains('show')) {
+                            dropdown.classList.remove('show');
+                        }
+                    });
+                }
+            });
+            
+            // Toggle dropdowns
+            document.querySelectorAll('.dropdown-toggle').forEach(function(button) {
+                button.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const dropdown = this.closest('.dropdown');
+                    const isOpen = dropdown.classList.contains('show');
+                    
+                    // Close all other dropdowns
+                    document.querySelectorAll('.dropdown').forEach(function(d) {
+                        d.classList.remove('show');
+                    });
+                    
+                    // Toggle this dropdown
+                    if (!isOpen) {
+                        dropdown.classList.add('show');
+                    }
+                });
+            });
+        });
+        
+        // Initialize analysis components
+        function initializeAnalysis() {
+            const yearSelect = document.getElementById('yearSelect');
+            const availableYears = Array.from(yearSelect.options)
+                .map(option => parseInt(option.value, 10))
+                .filter(year => !Number.isNaN(year));
+            const latestAvailableYear = availableYears.length ? Math.max(...availableYears) : 2024;
+
+            // Always default to the latest available dataset year (current data ends at 2024)
+            currentYear = latestAvailableYear;
+            yearSelect.value = currentYear;
+            
+            // Set up export buttons
+            document.querySelectorAll('.btn-export').forEach(btn => {
+                btn.addEventListener('click', handleExport);
+            });
+            
+            // Initialize components
+            setupYearSelector();
+            
+            // Load initial data
+            loadPatternData(currentYear);
+        }
+        
+        // Process and display the data
+        function processData(data, year) {
+            const { stats, correlation_analysis, chart_data } = data;
+            
+            try {
+                // Update all visualizations
+                updatePatternStats(stats, year);
+                updateCorrelationAnalysis(correlation_analysis, year);
+                updatePatternChart(chart_data, year);
+                
+                // Initialize or update additional charts
+                if (!speedChart) {
+                    initializeSpeedChart(chart_data);
+                    initializeHeatmap(chart_data);
+                } else {
+                    updateSpeedChart(chart_data);
+                    updateHeatmap(chart_data);
+                }
+                
+                // Show the content
+                const loadingEl = document.getElementById('loading');
+                const analysisContent = document.getElementById('analysisContent');
+                
+                loadingEl.style.display = 'none';
+                analysisContent.style.display = 'block';
+                analysisContent.style.opacity = '1';
+                
+                // Update document title
+                document.title = `Bird Migration Patterns - ${year} | Migration Tracker`;
+                
+            } catch (error) {
+                console.error('Error processing data:', error);
+                throw new Error('Failed to process data. Please try again.');
+            }
+        }
+        
+        // Set up year selector event listener
+        function setupYearSelector() {
+            const yearSelect = document.getElementById('yearSelect');
+            yearSelect.addEventListener('change', function() {
+                const selectedYear = parseInt(this.value);
+                loadPatternData(selectedYear);
+            });
+        }
+        
+        // Load pattern data for a specific year from the API
+        // Handle export actions
+        function handleExport(event) {
+            event.preventDefault();
+            event.stopPropagation();
+            
+            const action = event.currentTarget.dataset.action;
+            const chartType = event.currentTarget.dataset.chart;
+            
+            if (!chartDataCache) {
+                showNotification('No data available to export', 'warning');
+                return;
+            }
+            
+            try {
+                switch (action) {
+                    case 'export-png':
+                        const chart = {
+                            'patternChart': patternChart,
+                            'speedChart': speedChart,
+                            'heatmapChart': heatmapChart
+                        }[chartType];
+                        
+                        if (chart) {
+                            exportUtils.exportAsPNG(chart, `migration-${chartType}-${currentYear}`);
+                        }
+                        break;
+                        
+                    case 'export-pdf':
+                        const pdfChart = {
+                            'patternChart': patternChart,
+                            'speedChart': speedChart,
+                            'heatmapChart': heatmapChart
+                        }[chartType];
+                        
+                        if (pdfChart) {
+                            const chartTitle = {
+                                'patternChart': 'Monthly Migration Activity',
+                                'speedChart': 'Speed vs Altitude Analysis',
+                                'heatmapChart': 'Migration Heatmap'
+                            }[chartType];
+                            
+                            exportUtils.exportAsPDF(
+                                pdfChart, 
+                                `${chartTitle} - ${currentYear}`, 
+                                `migration-${chartType}-${currentYear}`
+                            );
+                        }
+                        break;
+                        
+                    case 'export-csv':
+                        // Export data as CSV
+                        const exportData = prepareExportData(chartType);
+                        if (exportData && exportData.length > 0) {
+                            exportUtils.exportAsCSV(exportData, `migration-${chartType}-${currentYear}`);
+                        } else {
+                            showNotification('No data available to export', 'warning');
+                        }
+                        break;
+                        
+                    case 'export-excel':
+                        // Export data as Excel
+                        const excelData = prepareExportData(chartType);
+                        if (excelData && excelData.length > 0) {
+                            exportUtils.exportAsExcel(excelData, `migration-${chartType}-${currentYear}`);
+                        } else {
+                            showNotification('No data available to export', 'warning');
+                        }
+                        break;
+                }
+            } catch (error) {
+                console.error('Export error:', error);
+                showNotification('Error during export: ' + error.message, 'error');
+            }
+        }
+        
+        // Prepare data for export
+        function prepareExportData(dataType) {
+            if (!chartDataCache) return [];
+            
+            try {
+                switch (dataType) {
+                    case 'monthlyData':
+                        const months = ['January', 'February', 'March', 'April', 'May', 'June', 
+                                      'July', 'August', 'September', 'October', 'November', 'December'];
+                        
+                        return months.map((month, index) => ({
+                            'Month': month,
+                            'Year': currentYear,
+                            'Migration Activity (%)': chartDataCache.monthly_activity?.migration?.[index]?.toFixed(2) || 0,
+                            'Carbon Emissions (Mt)': chartDataCache.monthly_activity?.emissions?.[index]?.toFixed(2) || 0,
+                            'Avg. Speed (km/h)': chartDataCache.speed_altitude?.speed_kmh?.[index]?.toFixed(2) || 0,
+                            'Avg. Altitude (m)': chartDataCache.speed_altitude?.altitude_m?.[index]?.toFixed(2) || 0
+                        }));
+                        
+                    case 'heatmapData':
+                        if (!chartDataCache.correlation_heatmap) return [];
+                        return chartDataCache.correlation_heatmap.x.map((x, index) => ({
+                            'Month': x,
+                            'Speed (km/h)': chartDataCache.correlation_heatmap.y?.[index]?.toFixed(2) || 0,
+                            'Altitude (m)': chartDataCache.correlation_heatmap.z?.[index]?.toFixed(2) || 0,
+                            'Activity Level': chartDataCache.correlation_heatmap.size?.[index]?.toFixed(2) || 0
+                        }));
+                        
+                    default:
+                        return [];
+                }
+            } catch (error) {
+                console.error('Error preparing export data:', error);
+                showNotification('Error preparing data for export', 'error');
+                return [];
+            }
+        }
+        
+        async function loadPatternData(year) {
+            const loadingEl = document.getElementById('loading');
+            const analysisContent = document.getElementById('analysisContent');
+            
+            try {
+                // Show loading state
+                loadingEl.textContent = 'Loading data...';
+                loadingEl.style.display = 'block';
+                analysisContent.style.opacity = '0.5';
+                
+                // Check cache first
+                const cacheKey = `migration-data-${year}`;
+                const cachedData = dataCache.get(cacheKey);
+                
+                if (cachedData && (Date.now() - cachedData.timestamp < CACHE_TTL)) {
+                    chartDataCache = cachedData.data.chart_data;
+                    processData(cachedData.data, year);
+                    return;
+                }
+                
+                // Fetch data from the API
+                const response = await fetch(`/api/migration-patterns/${year}`);
+                if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                
+                const data = await response.json();
+                
+                // Cache the data
+                dataCache.set(cacheKey, {
+                    data: data,
+                    timestamp: Date.now()
+                });
+                
+                // Store chart data for export
+                chartDataCache = data.chart_data;
+                
+                // Process and display the data
+                processData(data, year);
+                
+            } catch (error) {
+                console.error('Error loading pattern data:', error);
+                
+                // Show error message with retry button
+                loadingEl.innerHTML = `
+                    <div class="error-message">
+                        <p>⚠️ Error loading data. ${error.message || 'Please try again.'}</p>
+                        <button class="btn-retry" onclick="loadPatternData(${year})">
+                            <i class="fas fa-sync-alt"></i> Retry
+                        </button>
+                    </div>
+                `;
+                loadingEl.style.display = 'block';
+                
+                // Reset content visibility
+                analysisContent.style.opacity = '1';
+            }
+        }
+        
+        // Update pattern statistics with real data
+        function updatePatternStats(stats, year) {
+            // Update the UI with the statistics
+            document.getElementById('migrationActivity').textContent = `${stats.migration_activity}%`;
+            document.getElementById('avgSpeed').textContent = `${stats.avg_speed} km/h`;
+            document.getElementById('avgAltitude').textContent = `${stats.avg_altitude} m`;
+            document.getElementById('carbonEmissions').textContent = `${stats.carbon_emissions} Mt`;
+            
+            // Update descriptions with dynamic content based on the data
+            document.getElementById('migrationTrend').textContent = stats.migration_trend;
+            document.getElementById('speedTrend').textContent = stats.speed_trend;
+            document.getElementById('altitudeTrend').textContent = stats.altitude_trend;
+            document.getElementById('carbonTrend').textContent = stats.carbon_trend;
+        }
+        
+        // Update correlation analysis with real data
+        function updateCorrelationAnalysis(analysis, year) {
+            // Update the main correlation text
+            const correlationText = document.getElementById('correlationInsights');
+            correlationText.innerHTML = analysis.summary;
+        }
+        
+        function initializePatternChart(chartData) {
+            const options = {
+                series: [
+                    {
+                        name: 'Migration Activity',
+                        data: chartData.monthly_activity.migration,
+                        type: 'area'
+                    },
+                    {
+                        name: 'Carbon Emissions',
+                        data: chartData.monthly_activity.emissions,
+                        type: 'line'
+                    }
+                ],
+                chart: {
+                    type: 'line',
+                    height: 360,
+                    foreColor: '#e5e7eb',
+                    background: 'transparent',
+                    toolbar: { show: true }
+                },
+                stroke: {
+                    curve: 'smooth',
+                    width: [0, 3]
+                },
+                fill: {
+                    type: ['gradient', 'solid'],
+                    gradient: {
+                        shadeIntensity: 1,
+                        opacityFrom: 0.4,
+                        opacityTo: 0.1,
+                        stops: [0, 90, 100]
+                    }
+                },
+                dataLabels: { enabled: false },
+                markers: { size: 4 },
+                xaxis: {
+                    categories: chartData.months,
+                    title: { text: 'Month' }
+                },
+                yaxis: [
+                    {
+                        title: { text: 'Migration Activity (index)' }
+                    },
+                    {
+                        opposite: true,
+                        title: { text: 'Carbon Emissions (index)' }
+                    }
+                ],
+                tooltip: { theme: 'dark' },
+                colors: ['#38bdf8', '#f97316'],
+                legend: {
+                    position: 'top'
+                },
+                grid: {
+                    borderColor: '#1f2937',
+                    strokeDashArray: 4
+                }
+            };
+
+            patternChart = new ApexCharts(document.querySelector('#patternChart'), options);
+            patternChart.render();
+        }
+
+        function updatePatternChart(chartData, year) {
+            if (!patternChart) {
+                initializePatternChart(chartData);
+                return;
+            }
+
+            patternChart.updateOptions({
+                xaxis: { categories: chartData.months }
+            });
+
+            patternChart.updateSeries([
+                {
+                    name: 'Migration Activity',
+                    data: chartData.monthly_activity.migration,
+                    type: 'area'
+                },
+                {
+                    name: 'Carbon Emissions',
+                    data: chartData.monthly_activity.emissions,
+                    type: 'line'
+                }
+            ]);
+        }
+
+    function initializeSpeedChart(chartData) {
+        const options = {
+            series: [{
+                name: 'Speed (km/h)',
+                type: 'column',
+                data: chartData.speed_altitude.speed_kmh
+            }, {
+                name: 'Altitude (m)',
+                type: 'line',
+                data: chartData.speed_altitude.altitude_m
+            }],
+            chart: {
+                height: 350,
+                type: 'line',
+                foreColor: '#e5e7eb',
+                background: 'transparent',
+                toolbar: {
+                    show: true
+                }
+            },
+            stroke: {
+                width: [0, 4]
+            },
+            dataLabels: {
+                enabled: true,
+                enabledOnSeries: [1]
+            },
+            labels: chartData.months,
+            xaxis: {
+                type: 'category'
+            },
+            yaxis: [{
+                title: {
+                    text: 'Speed (km/h)',
+                },
+            }, {
+                opposite: true,
+                title: {
+                    text: 'Altitude (m)'
+                }
+            }],
+            tooltip: {
+                theme: 'dark'
+            },
+            colors: ['#3b82f6', '#10b981'],
+            grid: {
+                borderColor: '#1f2937',
+                strokeDashArray: 4,
+            }
+        };
+
+        speedChart = new ApexCharts(document.querySelector("#speedChart"), options);
+        speedChart.render();
+    }
+    
+    function updateSpeedChart(chartData) {
+        if (speedChart) {
+            speedChart.updateSeries([
+                {
+                    name: 'Speed (km/h)',
+                    type: 'column',
+                    data: chartData.speed_altitude.speed_kmh
+                }, {
+                    name: 'Altitude (m)',
+                    type: 'line',
+                    data: chartData.speed_altitude.altitude_m
+                }
+            ]);
+            speedChart.updateOptions({
+                labels: chartData.months
+            });
+        }
+    }
+    
+    function initializeHeatmap(chartData) {
+        const options = {
+            series: [{
+                name: 'Speed vs Altitude',
+                data: chartData.correlation_heatmap.y.map((y, i) => ({
+                    x: chartData.months[i],
+                    y: y,
+                    z: chartData.correlation_heatmap.z[i],
+                    size: chartData.correlation_heatmap.size[i]
+                }))
+            }],
+            chart: {
+                type: 'bubble',
+                height: 350,
+                foreColor: '#e5e7eb',
+                background: 'transparent',
+                toolbar: {
+                    show: true
+                }
+            },
+            dataLabels: {
+                enabled: false
+            },
+            fill: {
+                type: 'gradient',
+                gradient: {
+                    shade: 'dark',
+                    type: 'vertical',
+                    gradientToColors: ['#3b82f6'],
+                    inverseColors: true,
+                    opacityFrom: 0.8,
+                    opacityTo: 0.2,
+                    stops: [0, 100]
+                }
+            },
+            title: {
+                text: 'Monthly Flight Patterns',
+                align: 'left',
+                style: {
+                    color: '#e5e7eb',
+                    fontSize: '16px'
+                }
+            },
+            xaxis: {
+                title: {
+                    text: 'Month',
+                    style: {
+                        color: '#9ca3af'
+                    }
+                },
+                labels: {
+                    style: {
+                        colors: '#9ca3af'
+                    }
+                }
+            },
+            yaxis: {
+                title: {
+                    text: 'Speed (km/h)',
+                    style: {
+                        color: '#9ca3af'
+                    }
+                },
+                labels: {
+                    style: {
+                        colors: '#9ca3af'
+                    }
+                }
+            },
+            tooltip: {
+                theme: 'dark',
+                x: {
+                    formatter: function(val) {
+                        return val;
+                    }
+                },
+                y: {
+                    formatter: function(val, { seriesIndex, dataPointIndex, w }) {
+                        const z = w.config.series[seriesIndex].data[dataPointIndex].z;
+                        return `Speed: ${val.toFixed(1)} km/h<br>Altitude: ${z.toFixed(0)} m`;
+                    }
+                }
+            },
+            colors: ['#3b82f6'],
+            grid: {
+                borderColor: '#1f2937',
+                strokeDashArray: 4,
+            },
+            plotOptions: {
+                bubble: {
+                    minBubbleRadius: 5,
+                    maxBubbleRadius: 30
+                }
+            }
+        };
+
+        heatmapChart = new ApexCharts(document.querySelector("#heatmapChart"), options);
+        heatmapChart.render();
+    }
+    
+    function updateHeatmap(chartData) {
+        if (heatmapChart) {
+            heatmapChart.updateSeries([{
+                name: 'Speed vs Altitude',
+                data: chartData.correlation_heatmap.y.map((y, i) => ({
+                    x: chartData.months[i],
+                    y: y,
+                    z: chartData.correlation_heatmap.z[i],
+                    size: chartData.correlation_heatmap.size[i]
+                }))
+            }]);
+        }
+    }
+    </script>
+</body>
+</html>

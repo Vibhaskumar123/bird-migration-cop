@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>AI Migration Forecast - Bird Migration</title>
+    <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+    <style>
+      :root { --bg:#0b1220; --fg:#e5e7eb; --muted:#9ca3af; --accent:#2563eb; --accent-2:#16a34a; --card:#111827; --border:#1f2937; }
+      * { box-sizing: border-box; }
+      body { font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, 'Helvetica Neue', Arial, 'Noto Sans', 'Apple Color Emoji', 'Segoe UI Emoji', sans-serif; margin: 0; color: var(--fg); background: radial-gradient(1200px 800px at 20% -10%, #111827 0%, #0b1220 60%); }
+      .container { max-width: 1200px; margin: 0 auto; padding: 32px 20px 48px; }
+      header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px; background: linear-gradient(180deg, rgba(37,99,235,.25), rgba(255,255,255,0)); position: sticky; top: 0; backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); }
+      h1 { margin: 0; font-size: 28px; letter-spacing: .2px; }
+      .sub { color: var(--muted); font-size: 14px; margin-top: 4px; }
+      .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; background: var(--accent); color: #fff; text-decoration: none; border-radius: 10px; border: 1px solid rgba(255,255,255,.1); box-shadow: 0 4px 16px rgba(37, 99, 235, .25); cursor: pointer; }
+      .btn.secondary { background: transparent; color: var(--fg); border-color: var(--border); }
+      .btn:hover { filter: brightness(1.07); }
+      .card { background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02)); border: 1px solid var(--border); border-radius: 16px; padding: 20px; margin: 20px 0; }
+      .input-group { margin: 16px 0; }
+      .input-group label { display: block; font-size: 14px; color: var(--muted); margin-bottom: 6px; }
+      .input-group input, .input-group select { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--border); background: rgba(255,255,255,0.04); color: var(--fg); }
+      .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+      .forecast-result { margin-top: 20px; padding: 20px; background: rgba(22, 163, 74, 0.1); border: 1px solid rgba(22, 163, 74, 0.3); border-radius: 12px; }
+      .pattern-viz { height: 300px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; margin: 20px 0; padding: 20px; position: relative; overflow: hidden; }
+      .loading { opacity: 0.6; pointer-events: none; }
+      .btn.loading { position: relative; color: transparent; }
+      .btn.loading::after { content: ''; position: absolute; top: 50%; left: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border: 2px solid transparent; border-top: 2px solid #fff; border-radius: 50%; animation: spin 1s linear infinite; }
+      @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+      .timeline { display: flex; flex-direction: column; gap: 12px; }
+      .timeline-item { display: flex; align-items: center; gap: 12px; padding: 12px; background: rgba(255,255,255,0.02); border-radius: 8px; }
+      .timeline-year { font-weight: bold; color: var(--accent); min-width: 60px; }
+      .timeline-data { flex: 1; }
+      .pattern-change { font-size: 12px; color: var(--muted); }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>🤖 AI Migration Forecast</h1>
+        <div class="sub">Predict flying pattern changes over time periods</div>
+      </div>
+      <div>
+        <a class="btn secondary" href="/">← Back to Home</a>
+      </div>
+    </header>
+
+    <div class="container">
+      <!-- Hero Section -->
+      <div class="card">
+        <h2 style="margin-top: 0; color: var(--accent-2);">Flying Pattern Prediction</h2>
+        <p class="sub">Enter a time period to see how bird migration patterns will change. Carbon emissions are automatically predicted using historical data and trends.</p>
+        
+        <div class="grid">
+          <div>
+            <div class="input-group">
+              <label for="startYear">Start Year</label>
+              <input type="number" id="startYear" value="2025" min="2025" max="2050">
+            </div>
+            <div class="input-group">
+              <label for="endYear">End Year</label>
+              <input type="number" id="endYear" value="2030" min="2025" max="2050">
+            </div>
+            <div class="input-group">
+              <label for="predictionType">Prediction Detail</label>
+              <select id="predictionType">
+                <option value="yearly">Yearly Changes</option>
+                <option value="seasonal">Seasonal Patterns</option>
+                <option value="regional">Regional Shifts</option>
+              </select>
+            </div>
+            <div class="input-group">
+              <label for="speciesSelect">Species Group</label>
+              <select id="speciesSelect">
+                <option value="all">All Species Combined</option>
+              </select>
+            </div>
+            <div class="input-group">
+              <label for="modelType">Model Type</label>
+              <select id="modelType">
+                <option value="basic">Basic Linear Regression (✅ Working)</option>
+                <option value="advanced">Advanced Ensemble (✅ Working with Uncertainty)</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <div class="input-group">
+              <label for="emissionScenario">Emission Scenario (Optional Override)</label>
+              <select id="emissionScenario">
+                <option value="auto">Auto-Predict from Data</option>
+                <option value="low">Low Emissions (+2% yearly)</option>
+                <option value="medium">Medium Emissions (+4% yearly)</option>
+                <option value="high">High Emissions (+6% yearly)</option>
+                <option value="custom">Custom Values</option>
+              </select>
+            </div>
+            <div class="input-group" id="customEmissionsGroup" style="display: none;">
+              <label for="customEmissions">Custom Emissions Growth (%)</label>
+              <input type="number" id="customEmissions" value="3" step="0.1" min="-10" max="20">
+            </div>
+            <button id="runForecastBtn" class="btn" style="width: 100%; margin-top: 20px; background: var(--accent-2);">
+              🚀 Generate Pattern Forecast
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Results Section -->
+      <div id="forecastResults" style="display: none;">
+        <!-- Pattern Visualization -->
+        <div class="card">
+          <h3>📊 Migration Pattern Changes</h3>
+          <div class="pattern-viz" id="patternViz">
+            <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center;">
+              <div style="font-size: 48px; margin-bottom: 10px;">🗺️</div>
+              <div>Pattern visualization will appear here</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Timeline Results -->
+        <div class="card">
+          <h3>📅 Year-by-Year Predictions</h3>
+          <div class="timeline" id="timelineResults">
+            <!-- Timeline items will be populated by JavaScript -->
+          </div>
+        </div>
+
+        <!-- Summary Statistics -->
+        <div class="card">
+          <h3>📈 Summary & Insights</h3>
+          <div id="summaryStats">
+            <!-- Summary will be populated by JavaScript -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      document.addEventListener('DOMContentLoaded', function() {
+        const runBtn = document.getElementById('runForecastBtn');
+        const emissionScenario = document.getElementById('emissionScenario');
+        const customGroup = document.getElementById('customEmissionsGroup');
+        const resultsSection = document.getElementById('forecastResults');
+        const speciesSelect = document.getElementById('speciesSelect');
+        const modelType = document.getElementById('modelType');
+
+        // Load available species on page load
+        loadAvailableSpecies();
+
+        // Show/hide custom emissions input
+        emissionScenario.addEventListener('change', function() {
+          customGroup.style.display = this.value === 'custom' ? 'block' : 'none';
+        });
+
+        async function loadAvailableSpecies() {
+          try {
+            const response = await fetch('/api/species-list');
+            if (response.ok) {
+              const data = await response.json();
+              if (data.species && data.species.length > 0) {
+                // Clear existing options except "all"
+                speciesSelect.innerHTML = '<option value="all">All Species Combined</option>';
+                
+                // Add species options
+                data.species.forEach(species => {
+                  if (species !== 'all') {
+                    const option = document.createElement('option');
+                    option.value = species;
+                    option.textContent = species.charAt(0).toUpperCase() + species.slice(1);
+                    speciesSelect.appendChild(option);
+                  }
+                });
+              }
+            }
+          } catch (error) {
+            console.log('Could not load species list:', error);
+          }
+        }
+
+        // Run forecast
+        runBtn.addEventListener('click', async function() {
+          const startYear = parseInt(document.getElementById('startYear').value);
+          const endYear = parseInt(document.getElementById('endYear').value);
+          const predictionType = document.getElementById('predictionType').value;
+          const emissionScenario = document.getElementById('emissionScenario').value;
+          const selectedSpecies = speciesSelect.value;
+          const selectedModelType = modelType.value;
+
+          if (startYear >= endYear) {
+            alert('End year must be greater than start year');
+            return;
+          }
+
+          if (endYear - startYear > 20) {
+            alert('Maximum prediction period is 20 years');
+            return;
+          }
+
+          // Show loading state
+          runBtn.classList.add('loading');
+          runBtn.disabled = true;
+
+          try {
+            // Choose API based on model type (fallback to basic if advanced fails)
+            let apiUrl;
+            let useAdvanced = selectedModelType === 'advanced';
+            
+            if (useAdvanced) {
+              apiUrl = `/api/advanced-forecast-period/${startYear}/${endYear}`;
+            } else {
+              apiUrl = `/api/forecast-period/${startYear}/${endYear}`;
+            }
+            
+            // Add parameters
+            const params = new URLSearchParams();
+            params.append('emission_scenario', emissionScenario);
+            params.append('species', selectedSpecies);
+            
+            if (emissionScenario === 'custom') {
+              const customGrowth = document.getElementById('customEmissions').value;
+              params.append('custom_growth', customGrowth);
+            }
+            
+            apiUrl += `?${params.toString()}`;
+            
+            let response = await fetch(apiUrl);
+            let data = await response.json();
+            
+            // If advanced fails, fallback to basic
+            if (!response.ok && useAdvanced) {
+              console.warn('Advanced forecast failed, falling back to basic:', data.error);
+              apiUrl = `/api/forecast-period/${startYear}/${endYear}?${params.toString()}`;
+              response = await fetch(apiUrl);
+              data = await response.json();
+              useAdvanced = false; // Mark as using basic model
+            }
+            
+            if (response.ok && (data.predictions || data.summary)) {
+              displayResults(data.predictions || data, predictionType, data.summary, data.model_info, useAdvanced);
+              resultsSection.style.display = 'block';
+              resultsSection.scrollIntoView({ behavior: 'smooth' });
+              
+              // Show fallback message if needed
+              if (selectedModelType === 'advanced' && !useAdvanced) {
+                const fallbackMsg = document.createElement('div');
+                fallbackMsg.style.cssText = 'background: rgba(251, 191, 36, 0.2); border: 1px solid #f59e0b; padding: 10px; border-radius: 8px; margin: 10px 0; text-align: center;';
+                fallbackMsg.innerHTML = '⚠️ Advanced models unavailable. Using basic models with linear regression.';
+                resultsSection.insertBefore(fallbackMsg, resultsSection.firstChild);
+              }
+            } else {
+              alert('No predictions could be generated: ' + (data.error || 'Unknown error'));
+            }
+
+          } catch (error) {
+            alert('Error generating forecast: ' + error.message);
+          } finally {
+            runBtn.classList.remove('loading');
+            runBtn.disabled = false;
+          }
+        });
+
+        function displayResults(predictions, type, summary, modelInfo, isAdvanced = false) {
+          displayTimeline(predictions, isAdvanced);
+          displayPatternViz(predictions, isAdvanced);
+          displaySummary(predictions, type, summary, modelInfo, isAdvanced);
+        }
+
+        function displayTimeline(predictions, isAdvanced = false) {
+          const timeline = document.getElementById('timelineResults');
+          timeline.innerHTML = '';
+
+          predictions.forEach((pred, index) => {
+            const item = document.createElement('div');
+            item.className = 'timeline-item';
+            
+            let centroid, emissions, uncertaintyInfo = '';
+            
+            // Check if this is advanced model format (has predictions object)
+            if (pred.predictions && pred.predictions.latitude_mean) {
+              // Advanced model format
+              const latPred = pred.predictions.latitude_mean;
+              const lonPred = pred.predictions.longitude_mean;
+              centroid = {
+                lat: latPred?.prediction || 0,
+                lon: lonPred?.prediction || 0
+              };
+              
+              // Add uncertainty information
+              if (latPred?.uncertainty && lonPred?.uncertainty) {
+                uncertaintyInfo = `
+                  <div style="font-size: 12px; color: var(--muted); margin-top: 4px;">
+                    ±${latPred.uncertainty.toFixed(3)}° lat, ±${lonPred.uncertainty.toFixed(3)}° lon (95% CI: ${latPred.confidence_interval_95?.lower.toFixed(2)}° to ${latPred.confidence_interval_95?.upper.toFixed(2)}°)
+                  </div>
+                `;
+              }
+              
+              emissions = pred.projected_emissions || 'N/A';
+            } else if (pred.predicted_centroid) {
+              // Basic model format
+              centroid = pred.predicted_centroid;
+              emissions = pred.projected_emissions || 'N/A';
+            } else {
+              // Fallback
+              centroid = { lat: 0, lon: 0 };
+              emissions = 'N/A';
+              console.warn('Unknown prediction format:', pred);
+            }
+
+            let changeText = '';
+            if (index > 0) {
+              const prevPred = predictions[index - 1];
+              let prevCentroid;
+              
+              // Get previous centroid using same logic
+              if (prevPred.predictions && prevPred.predictions.latitude_mean) {
+                prevCentroid = {
+                  lat: prevPred.predictions.latitude_mean?.prediction || 0,
+                  lon: prevPred.predictions.longitude_mean?.prediction || 0
+                };
+              } else if (prevPred.predicted_centroid) {
+                prevCentroid = prevPred.predicted_centroid;
+              } else {
+                prevCentroid = { lat: 0, lon: 0 };
+              }
+              
+              const latChange = centroid.lat - prevCentroid.lat;
+              const lonChange = centroid.lon - prevCentroid.lon;
+              changeText = `<div class="pattern-change">Change: ${latChange > 0 ? '+' : ''}${latChange.toFixed(3)}° lat, ${lonChange > 0 ? '+' : ''}${lonChange.toFixed(3)}° lon</div>`;
+            }
+
+            item.innerHTML = `
+              <div class="timeline-year">${pred.year}</div>
+              <div class="timeline-data">
+                <div><strong>Predicted Center:</strong> ${centroid.lat.toFixed(3)}°, ${centroid.lon.toFixed(3)}°</div>
+                ${uncertaintyInfo}
+                <div><strong>Projected Emissions:</strong> ${typeof emissions === 'number' ? emissions.toLocaleString() : emissions} MT CO₂</div>
+                ${pred.predicted_speed ? `<div><strong>Avg Speed:</strong> ${pred.predicted_speed.toFixed(1)} m/s</div>` : ''}
+                ${pred.predicted_altitude ? `<div><strong>Avg Altitude:</strong> ${pred.predicted_altitude.toFixed(0)} m</div>` : ''}
+                ${changeText}
+                ${isAdvanced && pred.predictions?.latitude_mean?.model_r2 ? `<div style="font-size: 12px; color: var(--muted);">Model R²: ${pred.predictions.latitude_mean.model_r2.toFixed(3)}</div>` : ''}
+              </div>
+            `;
+            timeline.appendChild(item);
+          });
+        }
+
+        function displayPatternViz(predictions, isAdvanced = false) {
+          const viz = document.getElementById('patternViz');
+          
+          // Simple visualization showing the migration path
+          const startPred = predictions[0];
+          const endPred = predictions[predictions.length - 1];
+          
+          // Get start and end centroids using same logic as timeline
+          function getCentroid(pred) {
+            if (pred.predictions && pred.predictions.latitude_mean) {
+              return {
+                lat: pred.predictions.latitude_mean?.prediction || 0,
+                lon: pred.predictions.longitude_mean?.prediction || 0
+              };
+            } else if (pred.predicted_centroid) {
+              return pred.predicted_centroid;
+            } else {
+              return { lat: 0, lon: 0 };
+            }
+          }
+          
+          const startCentroid = getCentroid(startPred);
+          const endCentroid = getCentroid(endPred);
+          
+          const latChange = endCentroid.lat - startCentroid.lat;
+          const lonChange = endCentroid.lon - startCentroid.lon;
+          
+          const direction = Math.atan2(latChange, lonChange) * 180 / Math.PI;
+          const distance = Math.sqrt(latChange * latChange + lonChange * lonChange);
+          
+          viz.innerHTML = `
+            <div style="text-align: center; padding: 20px;">
+              <div style="font-size: 24px; margin-bottom: 20px;">🗺️ Migration Pattern Shift</div>
+              <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; text-align: center;">
+                <div>
+                  <div style="font-size: 48px; margin-bottom: 10px;">📍</div>
+                  <div><strong>Start (${startPred.year})</strong></div>
+                  <div>${startCentroid.lat.toFixed(2)}°, ${startCentroid.lon.toFixed(2)}°</div>
+                </div>
+                <div>
+                  <div style="font-size: 48px; margin-bottom: 10px;">➡️</div>
+                  <div><strong>Shift Direction</strong></div>
+                  <div>${direction.toFixed(1)}° (${distance.toFixed(3)}° total)</div>
+                </div>
+                <div>
+                  <div style="font-size: 48px; margin-bottom: 10px;">🎯</div>
+                  <div><strong>End (${endPred.year})</strong></div>
+                  <div>${endCentroid.lat.toFixed(2)}°, ${endCentroid.lon.toFixed(2)}°</div>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        function displaySummary(predictions, type, summaryData, modelInfo, isAdvanced = false) {
+          const summaryEl = document.getElementById('summaryStats');
+          
+          // Use API summary data if available, otherwise calculate
+          const latChange = summaryData?.total_lat_change || 0;
+          const lonChange = summaryData?.total_lon_change || 0;
+          const totalDistance = summaryData?.total_distance || 0;
+          const avgLatChange = summaryData?.avg_yearly_lat_change || 0;
+          const avgLonChange = summaryData?.avg_yearly_lon_change || 0;
+          const emissionGrowthRate = summaryData?.emission_growth_rate_percent || 0;
+          
+          const totalYears = predictions.length;
+          const startPred = predictions[0];
+          const endPred = predictions[predictions.length - 1];
+          
+          summaryEl.innerHTML = `
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px;">
+              <div>
+                <h4 style="color: var(--accent); margin: 0 0 10px;">📊 Overall Shift</h4>
+                <div>Total Distance: <strong>${totalDistance.toFixed(3)}°</strong></div>
+                <div>Latitude Change: <strong>${latChange > 0 ? '+' : ''}${latChange.toFixed(3)}°</strong></div>
+                <div>Longitude Change: <strong>${lonChange > 0 ? '+' : ''}${lonChange.toFixed(3)}°</strong></div>
+              </div>
+              <div>
+                <h4 style="color: var(--accent); margin: 0 0 10px;">📈 Yearly Trends</h4>
+                <div>Avg Lat/Year: <strong>${avgLatChange > 0 ? '+' : ''}${avgLatChange.toFixed(4)}°</strong></div>
+                <div>Avg Lon/Year: <strong>${avgLonChange > 0 ? '+' : ''}${avgLonChange.toFixed(4)}°</strong></div>
+                <div>Emission Growth: <strong>${emissionGrowthRate.toFixed(1)}%/year</strong></div>
+              </div>
+              <div>
+                <h4 style="color: var(--accent); margin: 0 0 10px;">🤖 Model Info</h4>
+                <div>Features Used: <strong>${modelInfo?.features_used || 'N/A'}</strong></div>
+                <div>Training Samples: <strong>${modelInfo?.training_samples || 'N/A'}</strong></div>
+                <div>Data Period: <strong>${modelInfo?.training_years?.[0]}-${modelInfo?.training_years?.[modelInfo?.training_years?.length-1] || 'N/A'}</strong></div>
+              </div>
+            </div>
+            <div style="margin-top: 20px; padding: 16px; background: rgba(37, 99, 235, 0.1); border-radius: 8px;">
+              <h4 style="margin: 0 0 10px; color: var(--accent);">🔮 Key Insights</h4>
+              <div>
+                ${latChange > 0 ? '• Migration patterns are shifting northward over time' : '• Migration patterns are shifting southward over time'}<br>
+                ${lonChange > 0 ? '• Migration patterns are shifting eastward over time' : '• Migration patterns are shifting westward over time'}<br>
+                • Average yearly shift: ${(totalDistance / Math.max(totalYears - 1, 1)).toFixed(4)}° per year<br>
+                • Carbon emissions growing at ${emissionGrowthRate.toFixed(1)}% per year (auto-calculated)<br>
+                • Emissions range: ${startPred.projected_emissions?.toLocaleString()} MT (${startPred.year}) → ${endPred.projected_emissions?.toLocaleString()} MT (${endPred.year})
+              </div>
+            </div>
+          `;
+        }
+      });
+    </script>
+  </body>
+</html>

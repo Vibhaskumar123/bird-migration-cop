@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Combined Map — Birds & Carbon</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root { --bg:#0b1220; --fg:#e5e7eb; --muted:#9ca3af; --accent:#2563eb; --accent-2:#16a34a; --card:#111827; --border:#1f2937; }
+    *{box-sizing:border-box}
+    body{font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,'Helvetica Neue',Arial,'Noto Sans','Apple Color Emoji','Segoe UI Emoji',sans-serif;margin:0;color:var(--fg);background:radial-gradient(1200px 800px at 20% -10%, #111827 0%, #0b1220 60%)}
+    header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 20px;background:linear-gradient(180deg, rgba(37,99,235,.25), rgba(255,255,255,0));border-bottom:1px solid var(--border)}
+    h1{margin:0;font-size:22px}
+    .sub{color:var(--muted);font-size:13px;margin-top:4px}
+    .controls{display:flex;gap:12px;align-items:center}
+    .btn{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;background:var(--accent);color:#fff;text-decoration:none;border-radius:10px;border:1px solid rgba(255,255,255,.1);cursor:pointer}
+    .btn.secondary{background:transparent;color:var(--fg);border-color:var(--border)}
+    .container{max-width:1200px;margin:0 auto;padding:20px}
+    #map{height:600px;border:1px solid var(--border);border-radius:12px;overflow:hidden}
+    .panel{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:12px 0}
+    .slider{width:220px}
+    .year{font-weight:700;color:var(--accent)}
+    .legend{display:flex;gap:16px;align-items:center;margin-top:8px;color:var(--muted)}
+    .legend-item{display:flex;align-items:center;gap:8px}
+    .dot{width:12px;height:12px;border-radius:50%}
+    .bird{background:#3b82f6}
+    .carbon{background:#ef4444}
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Combined Map — Birds & Carbon</h1>
+      <div class="sub">Overlay bird migration points and carbon emissions by country</div>
+    </div>
+    <div class="controls">
+      <a class="btn secondary" href="/" >Back</a>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="panel">
+      <span>Year:</span>
+      <input id="year" class="slider" type="range" min="2012" max="2024" value="2024">
+      <span class="year" id="yearLabel">2024</span>
+      <button class="btn secondary" id="toggleBirds">Toggle Birds</button>
+      <button class="btn secondary" id="toggleCarbon">Toggle Carbon</button>
+      <button class="btn" id="reload">Reload Data</button>
+    </div>
+    <div id="map"></div>
+    <div class="legend">
+      <div class="legend-item"><span class="dot bird"></span><span>Bird migration (size = speed, color by speed)</span></div>
+      <div class="legend-item"><span class="dot carbon"></span><span>Carbon emissions (size = total)</span></div>
+    </div>
+  </div>
+
+  <script>
+    let map;
+    let birdLayer = L.layerGroup();
+    let carbonLayer = L.layerGroup();
+    let currentYear = 2024;
+    let birdsVisible = true;
+    let carbonVisible = true;
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initMap();
+      hookControls();
+      loadData(currentYear);
+    });
+
+    function initMap(){
+      try {
+        console.log('Initializing map...');
+        map = L.map('map').setView([30, 10], 2.5);
+        console.log('Map created successfully');
+        
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { 
+          attribution: '© OpenStreetMap contributors',
+          maxZoom: 18
+        }).addTo(map);
+        console.log('Tile layer added');
+        
+        birdLayer.addTo(map);
+        carbonLayer.addTo(map);
+        console.log('Layers added successfully');
+      } catch (error) {
+        console.error('Error initializing map:', error);
+        alert('Error initializing map: ' + error.message);
+      }
+    }
+
+    function hookControls(){
+      const slider = document.getElementById('year');
+      const label = document.getElementById('yearLabel');
+      slider.addEventListener('input', (e)=>{
+        currentYear = parseInt(e.target.value);
+        label.textContent = currentYear;
+      });
+      document.getElementById('reload').addEventListener('click', ()=> loadData(currentYear));
+      document.getElementById('toggleBirds').addEventListener('click', ()=>{
+        birdsVisible = !birdsVisible;
+        if(birdsVisible){ birdLayer.addTo(map);} else { map.removeLayer(birdLayer); }
+      });
+      document.getElementById('toggleCarbon').addEventListener('click', ()=>{
+        carbonVisible = !carbonVisible;
+        if(carbonVisible){ carbonLayer.addTo(map);} else { map.removeLayer(carbonLayer); }
+      });
+    }
+
+    async function loadData(year){
+      clearLayers();
+      console.log(`Loading data for year ${year}...`);
+      
+      try{
+        const [birdsRes, carbonRes] = await Promise.all([
+          fetch(`/api/bird-migration-points/${year}`),
+          fetch(`/api/carbon-emissions-points/${year}`)
+        ]);
+        
+        console.log(`Bird API response: ${birdsRes.status}`);
+        console.log(`Carbon API response: ${carbonRes.status}`);
+        
+        if (!birdsRes.ok) {
+          console.error(`Bird API error: ${birdsRes.status} ${birdsRes.statusText}`);
+        }
+        if (!carbonRes.ok) {
+          console.error(`Carbon API error: ${carbonRes.status} ${carbonRes.statusText}`);
+        }
+        
+        const birds = await birdsRes.json();
+        const carbon = await carbonRes.json();
+        
+        console.log(`Bird points: ${birds.points ? birds.points.length : 'none'}`);
+        console.log(`Carbon points: ${carbon.points ? carbon.points.length : 'none'}`);
+        
+        if(!birds.error && birds.points){ 
+          drawBirds(birds.points); 
+          console.log('Bird markers drawn');
+        } else {
+          console.warn('No bird data or error:', birds.error);
+        }
+        
+        if(!carbon.error && carbon.points){ 
+          drawCarbon(carbon.points); 
+          console.log('Carbon markers drawn');
+        } else {
+          console.warn('No carbon data or error:', carbon.error);
+        }
+        
+      }catch(err){
+        console.error('Data loading error:', err);
+        alert('Error loading map data: ' + err.message);
+      }
+    }
+
+    function clearLayers(){
+      birdLayer.clearLayers();
+      carbonLayer.clearLayers();
+    }
+
+    function drawBirds(points){
+      points.forEach(p=>{
+        const sp = Number.isFinite(p.speed) ? p.speed : 0;
+        const color = sp < 5 ? '#22c55e' : sp < 15 ? '#eab308' : '#ef4444';
+        const r = Math.max(3, Math.min(10, sp/5));
+        L.circleMarker([p.lat, p.lon], {
+          radius: r, fillColor: color, color: '#ffffff', weight: 1, opacity: 0.8, fillOpacity: 0.6
+        }).bindPopup(`
+          <strong>Bird</strong><br>
+          Speed: ${sp.toFixed(1)} m/s<br>
+          Altitude: ${Number.isFinite(p.altitude)?p.altitude.toFixed(0):0} m<br>
+          ${p.datetime?('Date: '+p.datetime):''}
+        `).addTo(birdLayer);
+      });
+    }
+
+    function drawCarbon(points){
+      points.forEach(p=>{
+        const size = Math.max(5, Math.min(30, p.total_emissions/1000));
+        L.circleMarker([p.lat, p.lon], {
+          radius: size, fillColor:'#ef4444', color:'#ffffff', weight:2, opacity:0.8, fillOpacity:0.5
+        }).bindPopup(`
+          <strong>${p.country}</strong><br>
+          Total: ${p.total_emissions.toFixed(0)} MT CO₂<br>
+          Energy: ${p.energy.toFixed(0)} MT | Transport: ${p.transport.toFixed(0)} MT
+        `).addTo(carbonLayer);
+      });
+    }
+  </script>
+</body>
+</html>

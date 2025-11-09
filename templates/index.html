@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Bird Migration - Reports</title>
+    <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+    <style>
+      :root { --bg:#0b1220; --fg:#e5e7eb; --muted:#9ca3af; --accent:#2563eb; --accent-2:#16a34a; --card:#111827; --border:#1f2937; }
+      * { box-sizing: border-box; }
+      body { font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, 'Helvetica Neue', Arial, 'Noto Sans', 'Apple Color Emoji', 'Segoe UI Emoji', sans-serif; margin: 0; color: var(--fg); background: radial-gradient(1200px 800px at 20% -10%, #111827 0%, #0b1220 60%); }
+      .container { max-width: 960px; margin: 0 auto; padding: 32px 20px 48px; }
+      header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px; background: linear-gradient(180deg, rgba(37,99,235,.25), rgba(255,255,255,0)); position: sticky; top: 0; backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); }
+      h1 { margin: 0; font-size: 28px; letter-spacing: .2px; }
+      .sub { color: var(--muted); font-size: 14px; margin-top: 4px; }
+      .actions { display: flex; gap: 12px; align-items: center; }
+      .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; background: var(--accent); color: #fff; text-decoration: none; border-radius: 10px; border: 1px solid rgba(255,255,255,.1); box-shadow: 0 4px 16px rgba(37, 99, 235, .25); cursor: pointer; }
+      .btn.secondary { background: transparent; color: var(--fg); border-color: var(--border); }
+      .btn:hover { filter: brightness(1.07); }
+      .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px; margin-top: 20px; }
+      .card { background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02)); border: 1px solid var(--border); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
+      .card a { color: var(--fg); text-decoration: none; }
+      .card a:hover { color: #fff; }
+      .filename { font-weight: 700; font-size: 14px; word-break: break-all; }
+      .meta { color: var(--muted); font-size: 12px; }
+      .empty { color: var(--muted); padding: 24px; background: var(--card); border: 1px dashed var(--border); border-radius: 12px; }
+      .msg { padding: 12px 14px; border-radius: 10px; margin: 16px 0; border: 1px solid var(--border); background: rgba(37, 99, 235, .08); }
+      .msg.success { background: rgba(34, 197, 94, .12); }
+      .msg.error { background: rgba(239, 68, 68, .12); }
+      footer { margin-top: 32px; color: var(--muted); font-size: 13px; text-align: center; }
+      code { background: #0b1220; padding: 2px 6px; border-radius: 6px; border: 1px solid var(--border); }
+      .hero { display: grid; grid-template-columns: 1.2fr 1fr; gap: 24px; align-items: center; padding: 16px 0 8px; }
+      .art { position: relative; height: 160px; }
+      .bird { position: absolute; width: 120px; opacity: .9; filter: drop-shadow(0 6px 16px rgba(0,0,0,.35)); }
+      .b1 { left: 10px; top: 10px; transform: rotate(-8deg); }
+      .b2 { left: 120px; top: 40px; transform: rotate(4deg); }
+      .b3 { left: 210px; top: -6px; transform: rotate(-2deg); }
+      
+      /* Loading and Animation Styles */
+      .loading { opacity: 0.6; pointer-events: none; }
+      .btn.loading { position: relative; color: transparent; }
+      .btn.loading::after { content: ''; position: absolute; top: 50%; left: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border: 2px solid transparent; border-top: 2px solid #fff; border-radius: 50%; animation: spin 1s linear infinite; }
+      @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+      
+      .fade-in { animation: fadeIn 0.5s ease-in; }
+      @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+      
+      .card:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(0,0,0,0.3); transition: all 0.3s ease; }
+      .card { transition: all 0.3s ease; }
+      
+      .toast { position: fixed; top: 20px; right: 20px; background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; color: var(--fg); z-index: 1000; transform: translateX(400px); transition: transform 0.3s ease; }
+      .toast.show { transform: translateX(0); }
+      
+      .progress-bar { width: 100%; height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; margin: 8px 0; }
+      .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); width: 0%; transition: width 0.3s ease; }
+      
+      .bird { animation: float 3s ease-in-out infinite; }
+      .b1 { animation-delay: 0s; }
+      .b2 { animation-delay: 1s; }
+      .b3 { animation-delay: 2s; }
+      @keyframes float { 0%, 100% { transform: translateY(0px) rotate(var(--initial-rotation, 0deg)); } 50% { transform: translateY(-10px) rotate(var(--initial-rotation, 0deg)); } }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>Bird Migration</h1>
+        <div class="sub">Enhanced analysis with large dataset (2012-2024) - 119,879 records</div>
+      </div>
+      <div class="actions">
+        <select id="yearSelector" class="btn secondary" style="margin-right: 12px;">
+          {% for year in available_years %}
+            <option value="{{ year }}" {% if year == selected_year %}selected{% endif %}>{{ year }}</option>
+          {% endfor %}
+        </select>
+        <form method="post" action="/generate" id="generateForm" style="display: inline;">
+          <button class="btn" type="submit" id="generateBtn">Regenerate PDFs</button>
+        </form>
+        <a class="btn secondary" href="/interactive" target="_blank" rel="noopener">Interactive View</a>
+        <a class="btn secondary" href="/pattern-changes" target="_blank" rel="noopener">Pattern Changes</a>
+        <a class="btn secondary" href="/open-map" target="_blank" rel="noopener">Open Map</a>
+        <a class="btn secondary" href="/forecast">AI Forecast</a>
+      </div>
+    </header>
+
+    <div class="container">
+      <div class="hero">
+        <div>
+          <h2 style="margin:0 0 8px">Large-scale migration insights</h2>
+          <p class="sub">Comprehensive analysis of 119,879 bird migration records from 2012-2024 across multiple data sources.</p>
+          <div id="yearData" style="margin-top: 16px; padding: 12px; background: rgba(255,255,255,0.05); border-radius: 8px; border: 1px solid var(--border);">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+              <div>
+                <h4 style="margin: 0 0 8px; color: var(--accent);">🐦 Bird Migration Data ({{ selected_year }})</h4>
+                <div id="birdStats" style="font-size: 14px; color: var(--muted);">
+                  Loading bird migration data for {{ selected_year }}...
+                </div>
+              </div>
+              <div>
+                <h4 style="margin: 0 0 8px; color: var(--accent-2);">🌍 Carbon Emissions Data ({{ selected_year }})</h4>
+                <div id="carbonStats" style="font-size: 14px; color: var(--muted);">
+                  Loading carbon emissions data for {{ selected_year }}...
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="art" aria-hidden="true">
+          <!-- Simple inline SVG birds -->
+          <svg class="bird b1" viewBox="0 0 64 32" xmlns="http://www.w3.org/2000/svg"><path fill="#60a5fa" d="M2 20c8-6 14-8 22-8s14 2 22 8c-8 2-14 2-22 0s-14-2-22 0z"/></svg>
+          <svg class="bird b2" viewBox="0 0 64 32" xmlns="http://www.w3.org/2000/svg"><path fill="#34d399" d="M2 18c8-6 14-8 22-8s14 2 22 8c-8 2-14 2-22 0s-14-2-22 0z"/></svg>
+          <svg class="bird b3" viewBox="0 0 64 32" xmlns="http://www.w3.org/2000/svg"><path fill="#fbbf24" d="M2 22c8-6 14-8 22-8s14 2 22 8c-8 2-14 2-22 0s-14-2-22 0z"/></svg>
+        </div>
+      </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="msg {{ category }}">{{ message }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <h2>Available PDFs</h2>
+    <div id="pdfControls" style="display:flex; gap:12px; align-items:center; margin:8px 0 12px;">
+      <input id="pdfSearch" type="text" placeholder="Search reports..." style="flex:1; padding:10px 12px; border-radius:10px; border:1px solid var(--border); background: rgba(255,255,255,0.04); color: var(--fg);">
+      <select id="pdfSort" class="btn secondary" style="padding:10px 12px;">
+        <option value="name-asc">Name A→Z</option>
+        <option value="name-desc">Name Z→A</option>
+        <option value="date-desc">Newest first</option>
+        <option value="date-asc">Oldest first</option>
+      </select>
+    </div>
+    {% if files %}
+      <div class="grid" id="pdfGrid">
+        {% for f in files %}
+          <div class="card fade-in">
+            <div class="filename" data-original="{{ f }}">{{ f | replace('-', ' ') | replace('.pdf', '') | title }}</div>
+            <div class="meta">PDF report</div>
+            <div class="progress-bar">
+              <div class="progress-fill"></div>
+            </div>
+            <div>
+              <a href="/files/{{ f }}" target="_blank" rel="noopener" class="pdf-link">Open</a>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty">No PDFs found yet. Use Regenerate to create them.</div>
+    {% endif %}
+
+    <footer>
+      <p>Outputs are located in the <code>observations</code> folder.</p>
+    </footer>
+
+    <script>
+      // Bird Migration App JavaScript
+      document.addEventListener('DOMContentLoaded', function() {
+        
+        // Initialize animations and interactions
+        initAnimations();
+        initFormHandling();
+        initProgressBars();
+        initToastSystem();
+        initYearSelection();
+        initSearchSort();
+        
+        function initAnimations() {
+          // Animate cards on scroll
+          const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+              if (entry.isIntersecting) {
+                entry.target.style.opacity = '1';
+                entry.target.style.transform = 'translateY(0)';
+              }
+
+            });
+          }, { threshold: 0.1 });
+          
+          document.querySelectorAll('.card').forEach(card => {
+            card.style.opacity = '0';
+            card.style.transform = 'translateY(20px)';
+            card.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
+            observer.observe(card);
+          });
+          
+          // Format PDF names nicely
+          document.querySelectorAll('.filename').forEach(filename => {
+            const original = filename.getAttribute('data-original') || filename.textContent;
+            const formatted = formatPdfName(original);
+            filename.textContent = formatted;
+          });
+          
+          // Set bird rotation variables for CSS animation
+          document.querySelector('.b1').style.setProperty('--initial-rotation', '-8deg');
+          document.querySelector('.b2').style.setProperty('--initial-rotation', '4deg');
+          document.querySelector('.b3').style.setProperty('--initial-rotation', '-2deg');
+        }
+        
+        function formatPdfName(filename) {
+          // Remove .pdf extension and date suffix
+          let name = filename.replace(/\.pdf$/, '').replace(/-\d{8}$/, '');
+          
+          // Replace hyphens with spaces and capitalize
+          name = name.replace(/-/g, ' ');
+          
+          // Special formatting for known patterns
+          const replacements = {
+            'aurora speed': 'Aurora Speed Analysis',
+            'aurora timeline': 'Aurora Timeline',
+            'aurora pattern': 'Aurora Migration Pattern',
+            'zephyr speed': 'Zephyr Speed Analysis', 
+            'zephyr timeline': 'Zephyr Timeline',
+            'zephyr pattern': 'Zephyr Migration Pattern',
+            'orion speed': 'Orion Speed Analysis',
+            'orion timeline': 'Orion Timeline', 
+            'orion pattern': 'Orion Migration Pattern',
+            'migration map': 'Migration Map',
+            'routes': 'Flight Routes',
+            'patterns': 'Migration Patterns'
+          };
+          
+          const lower = name.toLowerCase();
+          return replacements[lower] || name.split(' ').map(word => 
+            word.charAt(0).toUpperCase() + word.slice(1)
+          ).join(' ');
+        }
+        
+        function initFormHandling() {
+          const form = document.getElementById('generateForm');
+          const btn = document.getElementById('generateBtn');
+          
+          if (form && btn) {
+            form.addEventListener('submit', function(e) {
+              // Show loading state
+              btn.classList.add('loading');
+              btn.disabled = true;
+              btn.textContent = 'Generating...';
+              
+              // Show toast notification
+              showToast('Generating PDFs... This may take a moment.', 'info');
+              
+              // Simulate progress (since we can't track real progress easily)
+              simulateProgress();
+            });
+          }
+        }
+        
+        function initProgressBars() {
+          // Animate progress bars on page load
+          document.querySelectorAll('.progress-fill').forEach((bar, index) => {
+            setTimeout(() => {
+              bar.style.width = '100%';
+            }, index * 200 + 500);
+          });
+        }
+        
+        function initToastSystem() {
+          // Create toast container if it doesn't exist
+          if (!document.querySelector('.toast-container')) {
+            const container = document.createElement('div');
+            container.className = 'toast-container';
+            container.style.cssText = 'position: fixed; top: 20px; right: 20px; z-index: 1000;';
+            document.body.appendChild(container);
+          }
+        }
+        
+        function showToast(message, type = 'info') {
+          const container = document.querySelector('.toast-container');
+          const toast = document.createElement('div');
+          toast.className = `toast ${type}`;
+          toast.textContent = message;
+          
+          // Style based on type
+          const colors = {
+            info: 'rgba(37, 99, 235, .12)',
+            success: 'rgba(34, 197, 94, .12)',
+            error: 'rgba(239, 68, 68, .12)'
+          };
+          toast.style.background = colors[type] || colors.info;
+          
+          container.appendChild(toast);
+          
+          // Trigger animation
+          setTimeout(() => toast.classList.add('show'), 100);
+          
+          // Auto remove
+          setTimeout(() => {
+            toast.classList.remove('show');
+            setTimeout(() => container.removeChild(toast), 300);
+          }, 3000);
+        }
+        
+        function simulateProgress() {
+          // This simulates progress for the user experience
+          const steps = [
+            { text: 'Analyzing bird data...', delay: 1000 },
+            { text: 'Generating trajectories...', delay: 2000 },
+            { text: 'Creating migration map...', delay: 1500 },
+            { text: 'Finalizing reports...', delay: 1000 }
+          ];
+          
+          let currentStep = 0;
+          
+          function nextStep() {
+            if (currentStep < steps.length) {
+              showToast(steps[currentStep].text, 'info');
+              currentStep++;
+              setTimeout(nextStep, steps[currentStep - 1].delay);
+            }
+          }
+          
+          setTimeout(nextStep, 500);
+        }
+        
+        // Add click tracking for analytics (if needed)
+        document.querySelectorAll('.pdf-link').forEach(link => {
+          link.addEventListener('click', function() {
+            showToast('Opening PDF: ' + this.href.split('/').pop(), 'info');
+          });
+        });
+        
+        // Add keyboard shortcuts
+        document.addEventListener('keydown', function(e) {
+          if (e.ctrlKey || e.metaKey) {
+            switch(e.key) {
+              case 'r':
+                e.preventDefault();
+                document.getElementById('generateBtn')?.click();
+                break;
+              case 'm':
+                e.preventDefault();
+                document.querySelector('a[href*="migration-map"]')?.click();
+                break;
+            }
+          }
+        });
+        
+        // Add some fun interactions
+        let clickCount = 0;
+        document.querySelector('.hero').addEventListener('click', function() {
+          clickCount++;
+          if (clickCount === 5) {
+            showToast('🐦 You found the secret! Birds love this app!', 'success');
+            clickCount = 0;
+          }
+        });
+        
+        function initYearSelection() {
+          const yearSelector = document.getElementById('yearSelector');
+          if (!yearSelector) return;
+          
+          yearSelector.addEventListener('change', function() {
+            const selectedYear = this.value;
+            showToast(`Loading data for ${selectedYear}...`, 'info');
+            loadYearData(selectedYear);
+          });
+          
+          // Load initial data
+          loadYearData(yearSelector.value);
+        }
+        
+        function loadYearData(year) {
+          // Load bird migration data
+          fetch(`/api/bird-data/${year}`)
+            .then(response => response.json())
+            .then(data => {
+              if (data.error) {
+                document.getElementById('birdStats').innerHTML = 
+                  `<div style="color: #ef4444;">No bird data available for ${year}</div>`;
+              } else {
+                document.getElementById('birdStats').innerHTML = `
+                  <div><strong>${data.total_observations.toLocaleString()}</strong> observations</div>
+                  <div><strong>${data.unique_birds}</strong> unique birds</div>
+                  <div><strong>${data.data_sources}</strong> data sources</div>
+                  <div>Avg speed: <strong>${data.avg_speed.toFixed(1)}</strong> m/s</div>
+                  <div>Avg altitude: <strong>${data.avg_altitude.toFixed(0)}</strong> m</div>
+                `;
+              }
+            })
+            .catch(error => {
+              document.getElementById('birdStats').innerHTML = 
+                `<div style="color: #ef4444;">Error loading bird data</div>`;
+            });
+          
+          // Load carbon emissions data
+          fetch(`/api/carbon-data/${year}`)
+            .then(response => response.json())
+            .then(data => {
+              if (data.error) {
+                document.getElementById('carbonStats').innerHTML = 
+                  `<div style="color: #ef4444;">No carbon data available for ${year}</div>`;
+              } else {
+                const topEmitters = Object.entries(data.top_emitters)
+                  .slice(0, 3)
+                  .map(([country, emissions]) => `${country}: ${emissions.toFixed(0)} MT`)
+                  .join(', ');
+                
+                document.getElementById('carbonStats').innerHTML = `
+                  <div><strong>${data.total_emissions.toLocaleString()}</strong> MT CO₂ total</div>
+                  <div><strong>${data.countries}</strong> countries</div>
+                  <div>Avg per country: <strong>${data.avg_emissions_per_country.toFixed(0)}</strong> MT</div>
+                  <div>Top emitters: <strong>${topEmitters}</strong></div>
+                  <div>Energy sector: <strong>${(data.sector_breakdown.energy / data.total_emissions * 100).toFixed(1)}%</strong></div>
+                `;
+              }
+            })
+            .catch(error => {
+              document.getElementById('carbonStats').innerHTML = 
+                `<div style="color: #ef4444;">Error loading carbon data</div>`;
+            });
+        }
+        
+      });
+    </script>
+  </body>
+  </html>
+
+

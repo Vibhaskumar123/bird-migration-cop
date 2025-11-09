@@ -1,0 +1,49 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+ENV/
+env/
+
+# Data files (too large for deployment)
+*.csv
+data/
+observations/
+
+# Development files
+.pytest_cache/
+*.md
+deploy*.py
+test_*.py
+check_*.py
+diagnose_*.py
+download_*.py
+generate_*.py
+inspect_*.py
+merge_*.py
+remove_*.py
+verify_*.py
+simple_*.py
+tracker.py
+enhanced_tracker.py
+
+# Docker files
+Dockerfile
+docker-compose.yml
+.dockerignore
+
+# Deployment configs for other platforms
+Procfile
+railway.toml
+runtime.txt
+deploy-*.md
+*.bat
+*.ps1
+
+# IDE
+.vscode/
+.idea/

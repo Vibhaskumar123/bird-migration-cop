@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Map Debug - Bird Migration</title>
+    <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        body { 
+            font-family: Arial, sans-serif; 
+            margin: 20px; 
+            background: #0b1220; 
+            color: #e5e7eb; 
+        }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .debug-panel { 
+            background: #111827; 
+            border: 1px solid #1f2937; 
+            border-radius: 8px; 
+            padding: 20px; 
+            margin-bottom: 20px; 
+        }
+        .map-container { 
+            height: 500px; 
+            border: 1px solid #1f2937; 
+            border-radius: 8px; 
+            margin: 20px 0; 
+        }
+        .btn { 
+            background: #2563eb; 
+            color: white; 
+            border: none; 
+            padding: 10px 15px; 
+            border-radius: 5px; 
+            cursor: pointer; 
+            margin: 5px; 
+        }
+        .btn:hover { background: #1d4ed8; }
+        .status { 
+            padding: 10px; 
+            border-radius: 5px; 
+            margin: 10px 0; 
+        }
+        .success { background: rgba(34, 197, 94, 0.2); border: 1px solid #22c55e; }
+        .error { background: rgba(239, 68, 68, 0.2); border: 1px solid #ef4444; }
+        .info { background: rgba(37, 99, 235, 0.2); border: 1px solid #2563eb; }
+        #log { 
+            background: #000; 
+            color: #0f0; 
+            padding: 10px; 
+            border-radius: 5px; 
+            font-family: monospace; 
+            height: 200px; 
+            overflow-y: auto; 
+            white-space: pre-wrap; 
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🗺️ Map Debug Tool</h1>
+        
+        <div class="debug-panel">
+            <h3>Diagnostic Information</h3>
+            <div id="diagnostics"></div>
+            
+            <h3>Test Controls</h3>
+            <button class="btn" onclick="testLeaflet()">Test Leaflet Library</button>
+            <button class="btn" onclick="testAPIs()">Test API Endpoints</button>
+            <button class="btn" onclick="initializeMap()">Initialize Map</button>
+            <button class="btn" onclick="loadTestData()">Load Test Data</button>
+            <button class="btn" onclick="clearLog()">Clear Log</button>
+            
+            <h3>Console Log</h3>
+            <div id="log"></div>
+        </div>
+        
+        <div class="map-container" id="map"></div>
+    </div>
+
+    <script>
+        let map;
+        let logElement;
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            logElement = document.getElementById('log');
+            runDiagnostics();
+        });
+        
+        function log(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            const logMessage = `[${timestamp}] ${message}\n`;
+            logElement.textContent += logMessage;
+            logElement.scrollTop = logElement.scrollHeight;
+            console.log(message);
+        }
+        
+        function clearLog() {
+            logElement.textContent = '';
+        }
+        
+        function runDiagnostics() {
+            const diagnostics = document.getElementById('diagnostics');
+            let html = '';
+            
+            // Check if Leaflet is loaded
+            if (typeof L !== 'undefined') {
+                html += '<div class="status success">✅ Leaflet library loaded successfully</div>';
+                log('Leaflet library loaded: ' + L.version);
+            } else {
+                html += '<div class="status error">❌ Leaflet library not loaded</div>';
+                log('ERROR: Leaflet library not loaded');
+            }
+            
+            // Check if map container exists
+            const mapContainer = document.getElementById('map');
+            if (mapContainer) {
+                html += '<div class="status success">✅ Map container found</div>';
+                log('Map container found');
+            } else {
+                html += '<div class="status error">❌ Map container not found</div>';
+                log('ERROR: Map container not found');
+            }
+            
+            // Check network connectivity
+            html += '<div class="status info">🌐 Testing network connectivity...</div>';
+            
+            diagnostics.innerHTML = html;
+        }
+        
+        function testLeaflet() {
+            log('Testing Leaflet functionality...');
+            
+            if (typeof L === 'undefined') {
+                log('ERROR: Leaflet is not defined');
+                return;
+            }
+            
+            log('Leaflet version: ' + L.version);
+            log('Leaflet.map function: ' + typeof L.map);
+            log('Leaflet.tileLayer function: ' + typeof L.tileLayer);
+            log('Leaflet.circleMarker function: ' + typeof L.circleMarker);
+            
+            log('✅ Leaflet functionality test completed');
+        }
+        
+        async function testAPIs() {
+            log('Testing API endpoints...');
+            
+            const endpoints = [
+                '/api/bird-migration-points/2024',
+                '/api/carbon-emissions-points/2024',
+                '/api/bird-data/2024',
+                '/api/carbon-data/2024'
+            ];
+            
+            for (const endpoint of endpoints) {
+                try {
+                    log(`Testing ${endpoint}...`);
+                    const response = await fetch(endpoint);
+                    if (response.ok) {
+                        const data = await response.json();
+                        log(`✅ ${endpoint}: ${response.status} - ${JSON.stringify(data).substring(0, 100)}...`);
+                    } else {
+                        log(`❌ ${endpoint}: ${response.status} ${response.statusText}`);
+                    }
+                } catch (error) {
+                    log(`❌ ${endpoint}: ${error.message}`);
+                }
+            }
+        }
+        
+        function initializeMap() {
+            log('Initializing map...');
+            
+            try {
+                const mapContainer = document.getElementById('map');
+                if (!mapContainer) {
+                    log('ERROR: Map container not found');
+                    return;
+                }
+                
+                if (map) {
+                    log('Removing existing map...');
+                    map.remove();
+                }
+                
+                log('Creating new map instance...');
+                map = L.map('map').setView([40, 0], 2);
+                
+                log('Adding tile layer...');
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '© OpenStreetMap contributors'
+                }).addTo(map);
+                
+                log('✅ Map initialized successfully');
+                
+                // Add a test marker
+                L.marker([40, 0]).addTo(map)
+                    .bindPopup('Test marker - Map is working!')
+                    .openPopup();
+                
+                log('✅ Test marker added');
+                
+            } catch (error) {
+                log('ERROR initializing map: ' + error.message);
+                console.error('Map initialization error:', error);
+            }
+        }
+        
+        async function loadTestData() {
+            if (!map) {
+                log('ERROR: Map not initialized. Please initialize map first.');
+                return;
+            }
+            
+            log('Loading test data...');
+            
+            try {
+                // Load bird migration points
+                log('Fetching bird migration points...');
+                const birdResponse = await fetch('/api/bird-migration-points/2024');
+                if (birdResponse.ok) {
+                    const birdData = await birdResponse.json();
+                    log(`✅ Loaded ${birdData.points.length} bird points`);
+                    
+                    // Add first 10 bird points to map
+                    birdData.points.slice(0, 10).forEach((point, index) => {
+                        L.circleMarker([point.lat, point.lon], {
+                            radius: 5,
+                            fillColor: '#3b82f6',
+                            color: '#ffffff',
+                            weight: 1,
+                            opacity: 0.8,
+                            fillOpacity: 0.6
+                        }).bindPopup(`Bird ${index + 1}<br>Speed: ${point.speed} m/s`).addTo(map);
+                    });
+                    
+                    log('✅ Added bird markers to map');
+                } else {
+                    log(`❌ Failed to load bird data: ${birdResponse.status}`);
+                }
+                
+                // Load carbon emissions points
+                log('Fetching carbon emissions points...');
+                const carbonResponse = await fetch('/api/carbon-emissions-points/2024');
+                if (carbonResponse.ok) {
+                    const carbonData = await carbonResponse.json();
+                    log(`✅ Loaded ${carbonData.points.length} carbon points`);
+                    
+                    // Add carbon points to map
+                    carbonData.points.forEach((point, index) => {
+                        const size = Math.max(5, Math.min(20, point.total_emissions / 1000));
+                        L.circleMarker([point.lat, point.lon], {
+                            radius: size,
+                            fillColor: '#ef4444',
+                            color: '#ffffff',
+                            weight: 2,
+                            opacity: 0.8,
+                            fillOpacity: 0.5
+                        }).bindPopup(`${point.country}<br>Emissions: ${point.total_emissions.toFixed(0)} MT`).addTo(map);
+                    });
+                    
+                    log('✅ Added carbon markers to map');
+                } else {
+                    log(`❌ Failed to load carbon data: ${carbonResponse.status}`);
+                }
+                
+            } catch (error) {
+                log('ERROR loading test data: ' + error.message);
+                console.error('Data loading error:', error);
+            }
+        }
+        
+        // Capture console errors
+        window.addEventListener('error', function(e) {
+            log('JavaScript Error: ' + e.message + ' at ' + e.filename + ':' + e.lineno);
+        });
+        
+        // Capture unhandled promise rejections
+        window.addEventListener('unhandledrejection', function(e) {
+            log('Unhandled Promise Rejection: ' + e.reason);
+        });
+    </script>
+</body>
+</html>

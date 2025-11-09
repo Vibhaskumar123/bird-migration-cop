@@ -1,0 +1,57 @@
+# Large CSV data files
+*.csv
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+
+# Development and test files
+.pytest_cache/
+test_*.py
+check_*.py
+diagnose_*.py
+download_*.py
+generate_*.py
+inspect_*.py
+merge_*.py
+remove_*.py
+verify_*.py
+simple_*.py
+tracker.py
+enhanced_tracker.py
+deploy_*.py
+
+# Documentation
+*.md
+!README.md
+
+# Docker files
+Dockerfile
+docker-compose.yml
+.dockerignore
+
+# Deployment configs for other platforms
+Procfile
+vercel.json
+.vercelignore
+runtime.txt
+*.bat
+*.ps1
+
+# IDE
+.vscode/
+.idea/
+.git/
+
+# Data directories
+data/
+observations/
